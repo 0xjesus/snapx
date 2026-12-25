@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-use chrono::Local;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -117,6 +116,26 @@ pub fn default_screenshots_dir() -> Result<PathBuf, String> {
     Ok(home_path.join("Pictures").join("Screenshots"))
 }
 
+fn local_timestamp_string() -> String {
+    // SAFETY: `libc::time` and `libc::localtime_r` operate on stack-allocated pods.
+    unsafe {
+        let now = libc::time(std::ptr::null_mut());
+        let mut tm: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&now, &mut tm).is_null() {
+            return format!("{now}");
+        }
+        format!(
+            "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}",
+            tm.tm_year + 1900,
+            tm.tm_mon + 1,
+            tm.tm_mday,
+            tm.tm_hour,
+            tm.tm_min,
+            tm.tm_sec
+        )
+    }
+}
+
 /// Saves PNG bytes into `dir_override` or `~/Pictures/Screenshots` with a timestamped
 /// filename (`snapx-YYYY-MM-DD_HH-MM-SS.png`), avoiding collisions in the same second.
 pub fn save_png_to_dir(png_bytes: &[u8], dir_override: Option<&Path>) -> Result<PathBuf, String> {
@@ -128,7 +147,7 @@ pub fn save_png_to_dir(png_bytes: &[u8], dir_override: Option<&Path>) -> Result<
     fs::create_dir_all(&dir)
         .map_err(|e| format!("Could not create directory {}: {e}", dir.display()))?;
 
-    let stamp = Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
+    let stamp = local_timestamp_string();
     save_png_with_stamp(png_bytes, &dir, &stamp)
 }
 

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 
 use crate::ui_model::RgbaColor;
+use skrifa::instance::{LocationRef, Size};
+use skrifa::outline::{DrawSettings, OutlinePen};
+use skrifa::{FontRef, MetadataProvider};
 use std::fs::File;
 use std::os::unix::io::AsRawFd;
 use std::path::PathBuf;
 use std::process::Command;
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, PixmapMut, Transform};
-use ttf_parser::{Face, OutlineBuilder};
 
 /// Zero-heap read-only `MAP_SHARED` memory-mapped TTF file.
 /// Consumes 0 bytes of private heap RAM; only touched glyph pages fault in (~40 KB).
@@ -38,7 +40,7 @@ impl MmapFont {
         }
         // SAFETY: `ptr` is a valid read-only mapping of `len` bytes.
         let slice = unsafe { std::slice::from_raw_parts(ptr as *const u8, len) };
-        if Face::parse(slice, 0).is_ok() {
+        if FontRef::new(slice).is_ok() {
             return Some(Self { ptr, len });
         }
         // SAFETY: Unmapping the mapping we just created.
@@ -115,42 +117,35 @@ impl Drop for MmapFont {
     }
 }
 
-struct SkiaOutline {
+struct SkiaPen {
     pb: PathBuilder,
-    scale: f32,
     tx: f32,
     ty: f32,
 }
 
-impl OutlineBuilder for SkiaOutline {
+impl OutlinePen for SkiaPen {
     #[inline]
     fn move_to(&mut self, x: f32, y: f32) {
-        self.pb
-            .move_to(self.tx + x * self.scale, self.ty - y * self.scale);
+        self.pb.move_to(self.tx + x, self.ty - y);
     }
     #[inline]
     fn line_to(&mut self, x: f32, y: f32) {
+        self.pb.line_to(self.tx + x, self.ty - y);
+    }
+    #[inline]
+    fn quad_to(&mut self, cx0: f32, cy0: f32, x: f32, y: f32) {
         self.pb
-            .line_to(self.tx + x * self.scale, self.ty - y * self.scale);
+            .quad_to(self.tx + cx0, self.ty - cy0, self.tx + x, self.ty - y);
     }
     #[inline]
-    fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
-        self.pb.quad_to(
-            self.tx + x1 * self.scale,
-            self.ty - y1 * self.scale,
-            self.tx + x * self.scale,
-            self.ty - y * self.scale,
-        );
-    }
-    #[inline]
-    fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
+    fn curve_to(&mut self, cx0: f32, cy0: f32, cx1: f32, cy1: f32, x: f32, y: f32) {
         self.pb.cubic_to(
-            self.tx + x1 * self.scale,
-            self.ty - y1 * self.scale,
-            self.tx + x2 * self.scale,
-            self.ty - y2 * self.scale,
-            self.tx + x * self.scale,
-            self.ty - y * self.scale,
+            self.tx + cx0,
+            self.ty - cy0,
+            self.tx + cx1,
+            self.ty - cy1,
+            self.tx + x,
+            self.ty - y,
         );
     }
     #[inline]
@@ -159,7 +154,7 @@ impl OutlineBuilder for SkiaOutline {
     }
 }
 
-/// Zero-cache, zero-heap-bloat vector text engine backed by read-only `mmap` + `ttf-parser`.
+/// Zero-cache, zero-heap-bloat vector text engine backed by read-only `mmap` + `skrifa`.
 pub struct TextEngine {
     sans: MmapFont,
 }
@@ -172,10 +167,11 @@ impl TextEngine {
 
     /// Measures single or multi-line UTF-8 text `(width, height)`.
     pub fn measure(&mut self, text: &str, px: f32, _mono: bool) -> (f32, f32) {
-        let Ok(face) = Face::parse(self.sans.bytes(), 0) else {
+        let Ok(font) = FontRef::new(self.sans.bytes()) else {
             return (0.0, px);
         };
-        let scale = px / (face.units_per_em() as f32).max(1.0);
+        let charmap = font.charmap();
+        let glyph_metrics = font.glyph_metrics(Size::new(px), LocationRef::default());
         let line_h = px * 1.28;
         let mut max_w = 0.0f32;
         let mut lines = 0usize;
@@ -184,8 +180,8 @@ impl TextEngine {
             lines += 1;
             let mut w = 0.0f32;
             for ch in line.chars() {
-                if let Some(gid) = face.glyph_index(ch) {
-                    w += face.glyph_hor_advance(gid).unwrap_or(0) as f32 * scale;
+                if let Some(gid) = charmap.map(ch) {
+                    w += glyph_metrics.advance_width(gid).unwrap_or(px * 0.5);
                 } else {
                     w += px * 0.5;
                 }
@@ -209,12 +205,17 @@ impl TextEngine {
         color: RgbaColor,
         _mono: bool,
     ) {
-        let Ok(face) = Face::parse(self.sans.bytes(), 0) else {
+        let Ok(font) = FontRef::new(self.sans.bytes()) else {
             return;
         };
-        let scale = px / (face.units_per_em() as f32).max(1.0);
+        let size = Size::new(px);
+        let loc = LocationRef::default();
+        let charmap = font.charmap();
+        let glyph_metrics = font.glyph_metrics(size, loc);
+        let metrics = font.metrics(size, loc);
+        let outlines = font.outline_glyphs();
         let line_h = px * 1.28;
-        let ascent = (face.ascender() as f32) * scale;
+        let ascent = metrics.ascent;
 
         let mut paint = Paint {
             anti_alias: true,
@@ -227,28 +228,32 @@ impl TextEngine {
             let mut pen_x = x;
 
             for ch in line.chars() {
-                let Some(gid) = face.glyph_index(ch) else {
+                let Some(gid) = charmap.map(ch) else {
                     pen_x += px * 0.5;
                     continue;
                 };
-                let mut builder = SkiaOutline {
-                    pb: PathBuilder::new(),
-                    scale,
-                    tx: pen_x,
-                    ty: baseline_y,
-                };
-                if face.outline_glyph(gid, &mut builder).is_some() {
-                    if let Some(path) = builder.pb.finish() {
-                        pixmap.fill_path(
-                            &path,
-                            &paint,
-                            FillRule::Winding,
-                            Transform::identity(),
-                            None,
-                        );
+                if let Some(glyph) = outlines.get(gid) {
+                    let mut pen = SkiaPen {
+                        pb: PathBuilder::new(),
+                        tx: pen_x,
+                        ty: baseline_y,
+                    };
+                    if glyph
+                        .draw(DrawSettings::unhinted(size, loc), &mut pen)
+                        .is_ok()
+                    {
+                        if let Some(path) = pen.pb.finish() {
+                            pixmap.fill_path(
+                                &path,
+                                &paint,
+                                FillRule::Winding,
+                                Transform::identity(),
+                                None,
+                            );
+                        }
                     }
                 }
-                pen_x += face.glyph_hor_advance(gid).unwrap_or(0) as f32 * scale;
+                pen_x += glyph_metrics.advance_width(gid).unwrap_or(px * 0.5);
             }
         }
     }
