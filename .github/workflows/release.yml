@@ -50,8 +50,10 @@ jobs:
 
       - name: Generate CycloneDX SBOM & SHA256SUMS
         run: |
-          cargo cyclonedx --format json --override-filename snapx-sbom
-          cp snapx-sbom.cdx.json dist/snapx-sbom.cdx.json || cp snapx-cli/snapx-sbom.cdx.json dist/snapx-sbom.cdx.json
+          cargo cyclonedx --manifest-path snapx-cli/Cargo.toml --format json --override-filename snapx-sbom
+          SBOM_FILE=$(find . -maxdepth 3 -name 'snapx-sbom*.json' | head -n 1)
+          test -n "$SBOM_FILE"
+          cp "$SBOM_FILE" dist/snapx-sbom.cdx.json
           (cd dist && sha256sum snapx-linux-x86_64-musl snapx-sbom.cdx.json > SHA256SUMS)
 
       - name: Generate SLSA Build Provenance Attestation

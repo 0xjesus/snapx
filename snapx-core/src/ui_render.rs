@@ -58,7 +58,7 @@ fn halo_color(c: RgbaColor) -> RgbaColor {
 /// Converts a `tiny_skia::Pixmap` (premultiplied RGBA) in-place into XRender `ARGB32`
 /// little-endian byte order (`[B, G, R, A]`) ready for `put_image` + `render::composite`.
 pub fn rgba_premul_to_bgra_inplace(bytes: &mut [u8]) {
-    for px in bytes.chunks_exact_mut(4) {
+    for px in bytes.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
     }
 }
@@ -1144,8 +1144,10 @@ pub fn export_crop_with_annotations_rgba(
         .ok_or_else(|| format!("Invalid export size {crop_w}x{crop_h}"))?;
     let dst = pm.data_mut();
     for (s, d) in crop_bgrx[..expected]
-        .chunks_exact(4)
-        .zip(dst.chunks_exact_mut(4))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(dst.as_chunks_mut::<4>().0.iter_mut())
     {
         d[0] = s[2];
         d[1] = s[1];

@@ -59,7 +59,12 @@ impl PixelFormat {
             && self.green_mask == 0x0000_ff00
             && self.blue_mask == 0x0000_00ff
         {
-            for (s, d) in src[..needed].chunks_exact(4).zip(dst.chunks_exact_mut(4)) {
+            for (s, d) in src[..needed]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(dst.as_chunks_mut::<4>().0.iter_mut())
+            {
                 d[0] = s[2]; // R
                 d[1] = s[1]; // G
                 d[2] = s[0]; // B
@@ -74,7 +79,12 @@ impl PixelFormat {
             && self.green_mask == 0x0000_ff00
             && self.blue_mask == 0x00ff_0000
         {
-            for (s, d) in src[..needed].chunks_exact(4).zip(dst.chunks_exact_mut(4)) {
+            for (s, d) in src[..needed]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(dst.as_chunks_mut::<4>().0.iter_mut())
+            {
                 d[0] = s[0];
                 d[1] = s[1];
                 d[2] = s[2];
@@ -93,7 +103,7 @@ impl PixelFormat {
 
         for (s, d) in src[..needed]
             .chunks_exact(bytes_per_pixel)
-            .zip(dst.chunks_exact_mut(4))
+            .zip(dst.as_chunks_mut::<4>().0.iter_mut())
         {
             let pixel = if bytes_per_pixel == 4 {
                 u32::from_le_bytes([s[0], s[1], s[2], s[3]])
@@ -587,7 +597,7 @@ pub fn capture_screen_bgrx(initial_mode: &str) -> Result<CapturedBgrx, String> {
         raw_pixels
     } else {
         let mut rgba = pf.convert_to_rgba(&raw_pixels, root_w as u32, root_h as u32)?;
-        for px in rgba.chunks_exact_mut(4) {
+        for px in rgba.as_chunks_mut::<4>().0 {
             px.swap(0, 2);
         }
         rgba

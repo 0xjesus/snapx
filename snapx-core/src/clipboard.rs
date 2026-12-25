@@ -331,7 +331,7 @@ fn handle_target(
         {
             if let Some(vals) = reply.value32() {
                 let mut pairs: Vec<u32> = vals.collect();
-                for chunk in pairs.chunks_exact_mut(2) {
+                for chunk in pairs.as_chunks_mut::<2>().0 {
                     let sub_target = chunk[0];
                     let sub_prop = chunk[1];
                     if sub_prop == x11rb::NONE {
