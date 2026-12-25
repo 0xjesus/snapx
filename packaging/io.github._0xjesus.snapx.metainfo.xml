@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github._0xjesus.snapx</id>
+  <name>SnapX</name>
+  <summary>Ultra-lightweight native X11 screenshot and instant annotation tool</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      SnapX is an ultra-lightweight (~1.4 MB RAM, zero external shared libraries) screenshot capture
+      and annotation overlay for Linux X11 desktops. It freezes multi-monitor screens directly in
+      X11 server VRAM using XRender, provides CleanShot-style 1-key annotation tools (arrows,
+      shapes, numbered steps, inline text, highlighter, freehand pen, and destructive pixelation),
+      and preserves copied PNG images in the X11 clipboard after closing.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github._0xjesus.snapx.desktop</launchable>
+  <url type="homepage">https://github.com/0xjesus/snapx</url>
+  <url type="bugtracker">https://github.com/0xjesus/snapx/issues</url>
+  <developer_name>0xJesus</developer_name>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-25">
+      <description>
+        <p>Initial public release with GPU-resident X11/XRender overlay, full annotation toolkit, and persistent ICCCM INCR clipboard support.</p>
+      </description>
+    </release>
+  </releases>
+</component>

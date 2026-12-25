@@ -1,0 +1,20 @@
+[workspace]
+members = ["snapx-core", "snapx-cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/0xjesus/snapx"
+homepage = "https://github.com/0xjesus/snapx"
+description = "Ultra-lightweight (~1.4 MB RAM, zero runtime dependencies) native X11 screenshot & annotation tool for Linux"
+keywords = ["screenshot", "x11", "linux", "annotation", "clipboard"]
+categories = ["command-line-utilities", "multimedia::images"]
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

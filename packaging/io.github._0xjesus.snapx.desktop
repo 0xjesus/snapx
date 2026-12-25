@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=SnapX
+GenericName=Screenshot & Annotation Tool
+Comment=Ultra-lightweight native X11 screenshot capture and instant annotation
+Exec=snapx
+Icon=applets-screenshooter
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=screenshot;capture;annotate;snap;screen;
+StartupNotify=false

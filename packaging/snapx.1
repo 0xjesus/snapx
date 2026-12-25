@@ -1,0 +1,55 @@
+.TH SNAPX 1 "December 2026" "SnapX 0.1.0" "User Commands"
+.SH NAME
+snapx \- ultra-lightweight native X11 screenshot and annotation tool
+.SH SYNOPSIS
+.B snapx
+[\fIOPTIONS\fR]
+.SH DESCRIPTION
+.B snapx
+captures and freezes an X11 desktop (including asymmetric multi-monitor layouts) directly in
+X11 server VRAM using XRender, providing a fast contextual annotation toolbar and persistent
+X11 clipboard export.
+.SH OPTIONS
+.TP
+.BI "\-\-mode " "region|window|fullscreen"
+Start interactive capture directly in region, window-snapping, or active-monitor mode.
+.TP
+.B \-\-copy\-fullscreen
+Capture the entire virtual desktop and copy it to the persistent X11 clipboard as \fIimage/png\fR.
+.TP
+.B \-\-save\-fullscreen
+Capture the entire virtual desktop and save a timestamped PNG into \fI$XDG_PICTURES_DIR/Screenshots\fR.
+.TP
+.B \-V, \-\-version
+Print version information and exit.
+.TP
+.B \-h, \-\-help
+Print usage summary and exit.
+.SH KEYBOARD SHORTCUTS
+.TP
+.B W / F / Shift+F / Z
+Toggle Window mode, capture Current Monitor, capture All Monitors, or toggle pixel loupe.
+.TP
+.B A / R / O / N / T / H / P / B / V
+Arrow, Rectangle, Oval, Numbered step, Text, Highlighter, Pen, Pixelate/Blur, Select/Move.
+.TP
+.B 1\-6, [ / ], Scroll Wheel
+Select color preset or adjust stroke width (2\-16 px).
+.TP
+.B Ctrl+Z / Ctrl+Shift+Z, Del
+Undo, Redo, or delete selected annotation.
+.TP
+.B Enter / Ctrl+C, Ctrl+S, Esc
+Copy PNG to clipboard and exit, save PNG, or cancel.
+.SH ENVIRONMENT
+.TP
+.B SNAPX_FONT
+Path to a TrueType font file overriding automatic system font discovery.
+.TP
+.B XDG_PICTURES_DIR
+Base directory used when saving PNG screenshots.
+.TP
+.B XDG_RUNTIME_DIR
+Private per-user directory used for single-instance lock and transient clipboard handoff files.
+.SH LICENSE
+MIT License.

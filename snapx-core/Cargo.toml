@@ -1,0 +1,24 @@
+[package]
+name = "snapx-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+name = "snapx_core"
+crate-type = ["rlib"]
+
+[dependencies]
+libc = "0.2"
+png = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+x11rb = { version = "0.13", features = ["shm", "randr", "xfixes", "render", "allow-unsafe-code"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+tiny-skia = "0.11"
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+tempfile = "3"
